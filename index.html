@@ -1,24 +1,71 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ADSInspector</title>
-<style>
-  html,body{height:100%;margin:0}
-  body{display:flex;align-items:center;justify-content:center;background:#fff;color:#173f8a;
-       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
-  main{text-align:center}
-  h1{font-size:clamp(2rem,6vw,4rem);font-weight:700;margin:0}
-  a{display:inline-block;margin-top:1.2rem;font-size:clamp(1rem,2.5vw,1.4rem);color:#173f8a}
-</style>
+<title>ADSInspector: Search Pathology Diagnosis for Automated Discovery</title>
+<meta name="description" content="A system-agnostic toolkit that runs detectors over the search trace of an automated discovery system to diagnose where the search went wrong.">
+<meta name="theme-color" content="#fffff8">
+<link rel="preload" href="fonts/et-book/et-book-roman-line-figures.woff" as="font" type="font/woff" crossorigin>
+<script>try { if (localStorage.getItem("ads-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+<link rel="stylesheet" href="css/style.css?v=a24c9a19">
 </head>
 <body>
 <main>
-<h1>coming soon! :)</h1>
-<a href="poster.pdf">poster.pdf</a>
-<br>
-<a href="postervideo/">poster video</a>
+<header>
+  <button type="button" class="theme-toggle" aria-label="Switch between the light and dark theme"><svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5,12.2 A7,7 0 1 1 7.8,3.5 A5.6,5.6 0 0 0 16.5,12.2 Z"/></svg><svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10,1.8 V3.6 M10,16.4 V18.2 M1.8,10 H3.6 M16.4,10 H18.2 M4.2,4.2 L5.5,5.5 M14.5,14.5 L15.8,15.8 M4.2,15.8 L5.5,14.5 M14.5,5.5 L15.8,4.2"/></svg></button>
+  <h1>ADSInspector</h1>
+  <p class="subtitle">Search Pathology Diagnosis for Automated Discovery</p>
+  <p class="byline"><span>Alistair Cheong Liang Chuen<sup>1*</sup></span>, <span>Zerui Chen<sup>2*</sup></span>, <span>Soham Raychaudhuri<sup>1</sup></span>, <span>Seungone Kim<sup>1</sup></span>, <span>Young-Jun Lee<sup>3</sup></span>, <span>Dongyeop Kang<sup>3</sup></span></p>
+  <p class="byline small"><span><sup>1</sup>Carnegie Mellon University</span> &ensp;<span><sup>2</sup>University of Cambridge</span> &ensp;<span><sup>3</sup>University of Minnesota</span> &ensp;<span><sup>*</sup>Equal contribution</span></p>
+</header>
+
+<ul class="links">
+  <li><a href="https://arxiv.org/abs/2612.05687">Paper</a></li>
+  <li><a href="poster.pdf">Poster</a></li>
+  <li><a href="postervideo/">Video</a></li>
+  <li><span>Code coming soon</span></li>
+</ul>
+
+<h2>Introduction</h2>
+<p><strong>Automated discovery systems (ADSes)</strong> such as AlphaEvolve and <span class="nb">TTT-Discover</span> search for a strong artifact (e.g. a program) using a loop: propose a solution, evaluate it, store it, and build on earlier solutions. However, ADSes are usually compared by the <strong>score of their best artifact</strong>.</p>
+<p>We argue that examining the search process is a more systematic way to decide what to improve.</p>
+
+<h2>Methodology</h2>
+<h3>Translate a search trace into a provenance hypergraph</h3>
+<div class="panels">
+  <figure><img src="img/hypergraph.svg" width="546" height="372" alt="Circles in three rows. Ovals around groups of circles have arrows to circles in the next row.">
+    <figcaption><p>We translate an ADS’s search trace into a <strong>provenance hypergraph</strong>.</p><p>A <strong>node</strong> represents a solution.</p><p>A <strong>hyperedge</strong> links a new solution to the earlier ones that could have influenced it.</p></figcaption></figure>
+</div>
+
+<h3>Define detectors on the hypergraph to find pathologies</h3>
+<p>We define detectors to check for <strong>redundant rediscovery (RR)</strong>, an exploration failure, and <strong>poorly grounded next steps (PGNS)</strong>, an exploitation failure.</p>
+<div class="panels">
+  <figure><img src="img/ancestor-rr.svg" width="546" height="372" alt="The same hypergraph with the query node in red and its ancestors in blue.">
+    <figcaption><p>A detector for <strong>“ancestor redundant rediscovery”</strong> asks:</p><p class="ask">Is the <span class="q">query node</span> a redundant rediscovery w.r.t. the <span class="a">nodes in its transitive ancestry</span>?</p><p>A high score means the ADS isn’t learning from what it has already seen.</p></figcaption></figure>
+  <figure><img src="img/non-ancestor-rr.svg" width="546" height="372" alt="The same hypergraph with the query node in red and the earlier non-ancestors in brown.">
+    <figcaption><p>A detector for <strong>“non-ancestor redundant rediscovery”</strong> asks:</p><p class="ask">Is the <span class="q">query node</span> a redundant rediscovery w.r.t. the <span class="n"><span class="nb">non-ancestors</span> present before the query existed</span>?</p><p>A high score means separate branches of the search are converging on the same discoveries.</p></figcaption></figure>
+  <figure><img src="img/pgns.svg" width="546" height="372" alt="The same hypergraph with the query hyperedge in red and its ancestry shaded in blue.">
+    <figcaption><p>A detector for <strong>“poorly grounded next steps”</strong> asks:</p><p class="ask">Is the <span class="q">query hyperedge</span> (the <em>step</em>) poorly grounded w.r.t. the <span class="a">nodes and hyperedges in the transitive ancestry</span>?</p><p>A high score means the ADS’s next step doesn’t build sensibly on what it has already found.</p></figcaption></figure>
+</div>
+
+<h3>Use the readings to pick the next intervention</h3>
+<figure class="loop"><svg viewBox="0 0 510 128" role="img" aria-label="Run the ADS to get its native search trace, translate it into a provenance hypergraph, run the detectors to get readings, then intervene on the ADS."><rect x="1" y="8" width="50" height="50"/><text x="26.0" y="38">ADS</text><path d="M51,33 H90"/><path class="head" d="M97,33 l-9,-4.5 v9 z"/><text class="lab" x="71.0" y="25">run</text><rect x="97" y="8" width="102" height="50"/><text x="148.0" y="28">native</text><text x="148.0" y="48">search trace</text><path d="M199,33 H268"/><path class="head" d="M275,33 l-9,-4.5 v9 z"/><text class="lab" x="234.0" y="25">translate</text><rect x="275" y="8" width="98" height="50"/><text x="324.0" y="28">provenance</text><text x="324.0" y="48">hypergraph</text><path d="M373,33 H424"/><path class="head" d="M431,33 l-9,-4.5 v9 z"/><text class="lab" x="399.0" y="25">detect</text><rect x="431" y="8" width="78" height="50"/><text x="470.0" y="28">detector</text><text x="470.0" y="48">readings</text><path d="M470,58 V80 H26 V67"/><path class="head" d="M26,59 l-4.5,9 h9 z"/><text x="248.0" y="101">intervene, guided by the readings,</text><text x="248.0" y="121">the native search trace and the ADS code</text></svg></figure>
+
+<h2>Results</h2>
+<p>We used the detectors to improve <strong>nanodiscover</strong>, our <span class="nb">re-implementation</span> of <span class="nb">TTT-Discover</span> without the Tinker API, on the Erdős minimum overlap problem. In the baseline, each new solution saw only its immediate parent. So we added <span class="nb">ancestor-summary</span> memory covering up to 9 ancestors.</p>
+<figure class="result"><img src="img/result.svg" alt="Four charts of the baseline and ancestor summary over 25,000 solutions: best score so far, ancestor RR, non-ancestor RR and PGNS."></figure>
+<p>It reached the baseline’s final score with <strong>28% fewer solutions</strong> (9% fewer FLOPs) and improved on all readings at the mean.</p>
+
+<footer>Set in ET Book. The look is inspired by AI 2027.</footer>
 </main>
+<script>
+document.querySelector(".theme-toggle").addEventListener("click", () => {
+  const r = document.documentElement, dark = r.dataset.theme !== "dark";
+  if (dark) r.dataset.theme = "dark"; else delete r.dataset.theme;
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#1c1b18" : "#fffff8";
+  try { localStorage.setItem("ads-theme", dark ? "dark" : "light"); } catch (e) {}
+});
+</script>
 </body>
 </html>
