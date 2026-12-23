@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fffff8">
 <link rel="preload" href="fonts/et-book/et-book-roman-line-figures.woff" as="font" type="font/woff" crossorigin>
 <script>try { if (localStorage.getItem("ads-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
-<link rel="stylesheet" href="css/style.css?v=a24c9a19">
+<link rel="stylesheet" href="css/style.css?v=072e0137">
 </head>
 <body>
 <main>
@@ -24,23 +24,37 @@
   <li><a href="https://arxiv.org/abs/2612.05687">Paper</a></li>
   <li><a href="poster.pdf">Poster</a></li>
   <li><a href="postervideo/">Video</a></li>
-  <li><span>Code coming soon</span></li>
+  <li><a href="https://github.com/cheongalc/nanodiscover">nanodiscover</a></li>
+  <li><span>ADSInspector code coming soon</span></li>
 </ul>
 
 <h2>Introduction</h2>
-<p><strong>Automated discovery systems (ADSes)</strong> such as AlphaEvolve and <span class="nb">TTT-Discover</span> search for a strong artifact (e.g. a program) using a loop: propose a solution, evaluate it, store it, and build on earlier solutions. However, ADSes are usually compared by the <strong>score of their best artifact</strong>.</p>
+<p><strong>Automated discovery systems (ADSes)</strong> such as AlphaEvolve and <span class="nb">TTT-Discover</span> search for a strong artifact (e.g. a program) using a loop: propose a solution, evaluate it, store it, and build on earlier solutions.</p>
+<p class="callout">However, ADSes are usually compared by the <strong>score of their best artifact</strong>. To improve one, it is common to try an intervention <strong>ad hoc</strong>, rerun the system, and check whether the best score improves.</p>
 <p>We argue that examining the search process is a more systematic way to decide what to improve.</p>
+<p class="tight"><strong>Question:</strong> can we build a system-agnostic toolkit that lets an ADS creator</p>
+<ol>
+  <li>represent the search trace of any ADS as an abstract data structure,</li>
+  <li>run detectors over it to diagnose where the search went wrong, and</li>
+  <li>use that to inspire interventions for a better system?</li>
+</ol>
 
 <h2>Methodology</h2>
 <h3>Translate a search trace into a provenance hypergraph</h3>
-<div class="panels">
-  <figure><img src="img/hypergraph.svg" width="546" height="372" alt="Circles in three rows. Ovals around groups of circles have arrows to circles in the next row.">
-    <figcaption><p>We translate an ADS’s search trace into a <strong>provenance hypergraph</strong>.</p><p>A <strong>node</strong> represents a solution.</p><p>A <strong>hyperedge</strong> links a new solution to the earlier ones that could have influenced it.</p></figcaption></figure>
-</div>
+<ol>
+  <li>Let a <strong>node</strong> <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg> be a solution (here, a program).</li>
+  <li>Let a <strong>hyperedge</strong> <svg class="glyph edge" viewBox="0 0 74 20" aria-hidden="true"><ellipse cx="19" cy="10" rx="17" ry="8"/><path d="M36,10 H64"/><path class="tip" d="M73,10 l-11,-5 v10 z"/><path class="tip" d="M12,9 h2 v2 h-2 z M18,9 h2 v2 h-2 z M24,9 h2 v2 h-2 z"/></svg> connect a <strong>set</strong> of parent solutions to the <strong>one</strong> child that could have been causally influenced by them.</li>
+  <li>The ADS creator must declare a <strong>causal influence policy</strong>, which controls how these parent sets are drawn.</li>
+</ol>
 
 <h3>Define detectors on the hypergraph to find pathologies</h3>
-<p>We define detectors to check for <strong>redundant rediscovery (RR)</strong>, an exploration failure, and <strong>poorly grounded next steps (PGNS)</strong>, an exploitation failure.</p>
+<ol>
+  <li>We define detectors to check for <strong>redundant rediscovery (RR)</strong>, an <strong>exploration failure</strong>: <span class="math">RR(<b class="q">q</b>, referenceSet(<b class="q">q</b>), …) → ℝ</span>.</li>
+  <li>We define detectors to check for <strong>poorly grounded next steps (PGNS)</strong>, an <strong>exploitation failure</strong>: <span class="math">PGNS(<b class="q">e</b>, <span class="a">ancestry(</span><span class="q">e</span><span class="a">)</span>, …) → ℝ</span>.</li>
+</ol>
 <div class="panels">
+  <figure><img src="img/hypergraph.svg" width="546" height="372" alt="Circles in three rows. Ovals around groups of circles have arrows to circles in the next row.">
+  <figcaption><p><strong>Example hypergraph</strong></p><p>Nodes with no incoming hyperedge are seed solutions.</p></figcaption></figure>
   <figure><img src="img/ancestor-rr.svg" width="546" height="372" alt="The same hypergraph with the query node in red and its ancestors in blue.">
     <figcaption><p>A detector for <strong>“ancestor redundant rediscovery”</strong> asks:</p><p class="ask">Is the <span class="q">query node</span> a redundant rediscovery w.r.t. the <span class="a">nodes in its transitive ancestry</span>?</p><p>A high score means the ADS isn’t learning from what it has already seen.</p></figcaption></figure>
   <figure><img src="img/non-ancestor-rr.svg" width="546" height="372" alt="The same hypergraph with the query node in red and the earlier non-ancestors in brown.">
@@ -52,12 +66,64 @@
 <h3>Use the readings to pick the next intervention</h3>
 <figure class="loop"><svg viewBox="0 0 510 128" role="img" aria-label="Run the ADS to get its native search trace, translate it into a provenance hypergraph, run the detectors to get readings, then intervene on the ADS."><rect x="1" y="8" width="50" height="50"/><text x="26.0" y="38">ADS</text><path d="M51,33 H90"/><path class="head" d="M97,33 l-9,-4.5 v9 z"/><text class="lab" x="71.0" y="25">run</text><rect x="97" y="8" width="102" height="50"/><text x="148.0" y="28">native</text><text x="148.0" y="48">search trace</text><path d="M199,33 H268"/><path class="head" d="M275,33 l-9,-4.5 v9 z"/><text class="lab" x="234.0" y="25">translate</text><rect x="275" y="8" width="98" height="50"/><text x="324.0" y="28">provenance</text><text x="324.0" y="48">hypergraph</text><path d="M373,33 H424"/><path class="head" d="M431,33 l-9,-4.5 v9 z"/><text class="lab" x="399.0" y="25">detect</text><rect x="431" y="8" width="78" height="50"/><text x="470.0" y="28">detector</text><text x="470.0" y="48">readings</text><path d="M470,58 V80 H26 V67"/><path class="head" d="M26,59 l-4.5,9 h9 z"/><text x="248.0" y="101">intervene, guided by the readings,</text><text x="248.0" y="121">the native search trace and the ADS code</text></svg></figure>
 
-<h2>Results</h2>
-<p>We used the detectors to improve <strong>nanodiscover</strong>, our <span class="nb">re-implementation</span> of <span class="nb">TTT-Discover</span> without the Tinker API, on the Erdős minimum overlap problem. In the baseline, each new solution saw only its immediate parent. So we added <span class="nb">ancestor-summary</span> memory covering up to 9 ancestors.</p>
-<figure class="result"><img src="img/result.svg" alt="Four charts of the baseline and ancestor summary over 25,000 solutions: best score so far, ancestor RR, non-ancestor RR and PGNS."></figure>
-<p>It reached the baseline’s final score with <strong>28% fewer solutions</strong> (9% fewer FLOPs) and improved on all readings at the mean.</p>
+<h2>Results: a case study on nanodiscover</h2>
+<p>We used the detectors to improve <strong>nanodiscover</strong>, our <span class="nb">re-implementation</span> of <span class="nb">TTT-Discover</span> without the Tinker API, on the <strong>Erdős minimum overlap problem</strong>:</p>
+<p class="flow"><span>baseline</span> <span>→ detectors</span> <span>→ intervention 1</span> <span>→ detectors</span> <span>→ intervention 2</span> <span>→ detectors</span></p>
 
-<footer>Set in ET Book. The look is inspired by AI 2027.</footer>
+<h3>The readings designed intervention 1, which worked</h3>
+<p>In the <strong class="c-base">baseline</strong>, each new solution saw only its immediate parent. PGNS was <strong>74%</strong>, and rediscoveries reached <strong>7 generations</strong> back. So we added <strong class="c-anc nb">ancestor-summary memory</strong> covering <strong>up to 9 ancestors</strong>, and all readings improved.</p>
+<figure class="result"><img src="img/result.svg" alt="Four charts of the baseline and ancestor summary over 25,000 solutions: best score so far, ancestor RR, non-ancestor RR and PGNS."></figure>
+<p class="callout"><strong>Key result:</strong> intervention 1 reached the baseline’s final score with <strong>28% fewer solutions</strong> (9% fewer FLOPs) and improved on all readings at the mean.</p>
+
+<h3>The readings diagnosed why intervention 2 failed</h3>
+<p>To cut <span class="nb">non-ancestor</span> RR, we tried <strong class="c-todo nb">to-do-list planning</strong>, which split each solution’s children across 3–8 planned directions. However, <strong>every reading got worse</strong>.</p>
+<figure class="result"><img src="img/todo.svg" alt="Four charts of ancestor summary and the to-do list: best score so far, ancestor RR, non-ancestor RR and PGNS. The to-do list is worse on all four."></figure>
+<p class="callout"><strong>Diagnosis:</strong> some children copied their parent by chance, and test-time training in groups of 8 rewarded the copies: a <strong>self-amplifying loop</strong>.</p>
+<div class="stats">
+  <p><b>63–84%</b>of its ancestor rediscoveries were of the <strong>immediate parent</strong></p>
+  <p><b>6.6–12.6%</b>of valid children copied the parent’s construction <span class="nb">(others ≤ 0.11%)</span></p>
+  <p><b>92–97%</b>of copies were <strong>reinforced</strong> by training in groups of 8</p>
+</div>
+
+<h2>Discussion</h2>
+<h3>Key takeaways</h3>
+<ol>
+  <li><strong>To improve an ADS, read its search trace</strong> to find what went wrong, not just its final score.</li>
+  <li><strong>We introduce a toolkit</strong> with one abstraction for any ADS (the hypergraph) and detectors for search pathologies (RR, PGNS).</li>
+  <li><strong>Use meta-evaluations</strong> to choose detector implementations.</li>
+</ol>
+
+<h3>Use detector readings as clues, not targets to optimise against</h3>
+<p>Lower RR and PGNS rates are not always better. A nanodiscover variant had the <strong>lowest</strong> detector rates but a <strong>worse</strong> task score than the baseline, because it never reached the hard final stretch of the search where these pathologies tend to appear. One should read the detector rates alongside the task score and the ADS code, instead of minimising them in isolation.</p>
+
+<h3>We release two repositories</h3>
+<ul>
+  <li><strong>ADSInspector</strong>: our search pathology diagnosis toolkit for any ADS (coming soon).</li>
+  <li><strong><a href="https://github.com/cheongalc/nanodiscover">nanodiscover</a></strong>: a <span class="nb">re-implementation</span> of <span class="nb">TTT-Discover</span> that does not depend on the Tinker API, mitigating a ~$500 per problem cost barrier.</li>
+</ul>
+
+<h3>LLM judges are worth their cost for judging code similarity</h3>
+<p>There are many ways to implement the detectors. To choose good implementations, we built five <strong>meta-evaluation datasets</strong> which cover five mathematics tasks from <span class="nb">TTT-Discover</span>, labelled by frontier LLMs.</p>
+<ul>
+  <li>Three are <strong>similarity meta-evaluations (SMEs)</strong>: they test whether the similarity measure inside an RR detector matches intuitive notions of code similarity.</li>
+  <li>The other two are <strong>end-to-end meta-evaluations</strong>: they are labelled real cases that test a full RR or PGNS detector.</li>
+</ul>
+<table>
+  <thead><tr><th rowspan="2">Meta-evaluation dataset</th><th colspan="3">Test accuracy by implementation</th></tr><tr><th>Embed.</th><th>Embed. + AST</th><th>LLM judge</th></tr></thead>
+  <tbody>
+    <tr><td>SME1<small>pass a simple sanity check on code similarity</small></td><td>0.54</td><td>0.54</td><td><strong>0.96</strong></td></tr>
+    <tr><td>SME2<small>discriminate programs that look similar but behave differently</small></td><td>0.28</td><td>0.30</td><td><strong>0.96</strong></td></tr>
+    <tr><td>SME3<small>discriminate programs that look different but behave the same</small></td><td>0.00</td><td>0.00</td><td><strong>0.98</strong></td></tr>
+    <tr><td>End-to-end RR</td><td>0.48</td><td>0.53</td><td><strong>0.82</strong></td></tr>
+    <tr><td>End-to-end PGNS</td><td>–</td><td>–</td><td><strong>0.82<sup>†</sup></strong></td></tr>
+  </tbody>
+</table>
+<p class="note">† Qwen3.8-27B, majority of 5 votes; other LLM-judge cells: Qwen3.5-9B.</p>
+
+<footer>
+  <p><strong>Contact:</strong> <span class="nb">Alistair Cheong, <a href="mailto:acheong@andrew.cmu.edu">acheong@andrew.cmu.edu</a></span> · <span class="nb">Zerui Chen, <a href="mailto:zc402@cam.ac.uk">zc402@cam.ac.uk</a></span></p>
+  <p>Set in ET Book. The look is inspired by AI 2027.</p>
+</footer>
 </main>
 <script>
 document.querySelector(".theme-toggle").addEventListener("click", () => {
